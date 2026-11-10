@@ -1,0 +1,33 @@
+name: olist_medallion
+version: "1.0.0"
+profile: olist_medallion
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Cortex is off by default so a plain `dbt build` costs almost nothing.
+  # Turn on with: dbt build --vars '{enable_cortex: true}'
+  enable_cortex: false
+  cortex_review_limit: 500      # max reviews scored per run (credit guardrail)
+
+models:
+  olist_medallion:
+    +persist_docs:
+      relation: true
+      columns: true
+    silver:
+      +schema: silver
+      +tags: ["silver"]
+    gold:
+      +schema: gold
+      +materialized: table
+      +tags: ["gold"]
+
+data_tests:
+  olist_medallion:
+    +store_failures: false

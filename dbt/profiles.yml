@@ -1,0 +1,31 @@
+# No secrets live here: everything comes from environment variables
+# (see ../.env.example). Run dbt from this folder, or set DBT_PROFILES_DIR.
+olist_medallion:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
+      role: OLIST_TRANSFORMER
+      warehouse: OLIST_WH
+      database: OLIST
+      schema: SILVER
+      threads: 4
+      query_tag: olist-dbt
+
+    # GitHub Actions: key content comes from a repository secret.
+    # Builds into SILVER_CI / GOLD_CI so CI never touches dev tables.
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key: "{{ env_var('SNOWFLAKE_PRIVATE_KEY') }}"
+      role: OLIST_TRANSFORMER
+      warehouse: OLIST_WH
+      database: OLIST
+      schema: SILVER_CI
+      threads: 4
+      query_tag: olist-dbt-ci

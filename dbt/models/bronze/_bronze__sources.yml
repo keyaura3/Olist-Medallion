@@ -1,0 +1,73 @@
+version: 2
+
+# BRONZE = OLIST.RAW, loaded by ingestion/load.py (not by dbt).
+# Every column is VARCHAR exactly as it arrived, plus load metadata:
+#   _source_file, _source_row_number, _loaded_at
+# dbt reads bronze as sources and checks freshness on _loaded_at.
+
+sources:
+  - name: raw
+    description: Bronze layer. Olist files landed via PUT + COPY INTO, untyped and unmodified.
+    database: OLIST
+    schema: RAW
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 7, period: day}
+
+    tables:
+      - name: orders
+        description: One row per order as delivered by the source system.
+        columns:
+          - name: order_id
+            data_tests: [not_null]
+
+      - name: order_items
+        description: One row per item within an order.
+        columns:
+          - name: order_id
+            data_tests: [not_null]
+
+      - name: order_payments
+        description: One row per payment method used on an order (orders can be split across vouchers/cards).
+
+      - name: order_reviews
+        description: >
+          Customer reviews. Known quirk: review_id is NOT globally unique in the
+          source (the same review can be attached to several orders), and
+          comment text contains embedded newlines and quotes.
+
+      - name: customers
+        description: >
+          One row per customer_id. Note customer_id is per-order in Olist;
+          customer_unique_id identifies the actual person.
+
+      - name: products
+        description: Product catalog. Source headers are misspelled ("lenght"); fixed in silver.
+
+      - name: sellers
+        description: Marketplace sellers.
+
+      - name: geolocation
+        description: Many rows per zip prefix (raw GPS samples); collapsed to one row per prefix in silver.
+        config:
+          freshness: null   # static reference data
+
+      - name: category_translation
+        description: Portuguese -> English product category names.
+        config:
+          freshness: null
+
+      - name: order_events
+        description: >
+          Semi-structured order lifecycle events (JSON in a VARIANT column),
+          delivered at-least-once, so duplicates are expected here.
+        columns:
+          - name: payload
+            data_tests: [not_null]
+
+      - name: _load_audit
+        identifier: _LOAD_AUDIT
+        description: One row per file per COPY, written by the loader for operational visibility.
+        config:
+          freshness: null

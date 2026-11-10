@@ -1,0 +1,120 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      One row per real customer (customer_unique_id) with lifetime metrics.
+      PII is masked for OLIST_ANALYST: the ID is SHA-256 hashed (still
+      joinable to the fact tables), and city/zip are redacted.
+    columns:
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
+      - name: total_orders
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: lifetime_value
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: dim_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: product_category
+        description: English category name, falling back to Portuguese, then 'unknown'.
+        data_tests: [not_null]
+
+  - name: dim_sellers
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: fct_orders
+    description: One row per order with value, payment, delivery and review metrics.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_unique_id
+      - name: order_value
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: review_score
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+
+  - name: fct_order_items
+    description: One row per item sold.
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: seller_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_sellers')
+                field: seller_id
+
+  - name: fct_order_lifecycle
+    description: >
+      Order stage timings derived from the JSON event feed, plus the number of
+      duplicate event deliveries removed by silver deduplication.
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: duplicate_deliveries_removed
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: mart_seller_performance
+    description: Seller scorecard with revenue rank in state and a simple segment flag.
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+      - name: seller_segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [top_performer, standard, at_risk]
+
+  - name: review_sentiment
+    description: >
+      Cortex-translated (pt -> en) review text with a sentiment score from -1
+      to 1. Only built when enable_cortex is true.
+    columns:
+      - name: review_key
+        data_tests: [unique, not_null]
+      - name: sentiment_score
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: -1
+                max_value: 1
