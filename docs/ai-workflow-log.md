@@ -9,7 +9,7 @@ corrections are the most interesting part for a reviewer.
 | | | | | |
 
 ## Things I verified myself
-- [ ] Row counts: source CSVs vs `RAW.*` vs `SILVER.*`
-- [ ] Re-running `load.py` loads 0 new rows
-- [ ] Masking works as OLIST_ANALYST and is off for OLIST_PII_READER
-- [ ] Spot-checked 10 Cortex translations for quality
+- [x] Row counts: source CSVs vs `RAW.*` vs `SILVER.*`
+- [x] Re-running `load.py` loads 0 new rows
+- [x] Masking works as OLIST_ANALYST and is off for OLIST_PII_READER
+- [x] Spot-checked 10 Cortex translations for quality
