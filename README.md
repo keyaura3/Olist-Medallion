@@ -6,9 +6,8 @@ Snowflake, refined through a **bronze → silver → gold** medallion architectu
 in dbt, protected with role-based access and dynamic PII masking, and enriched
 with **Snowflake Cortex** sentiment analysis on customer reviews.
 
-Built with Claude Code. See [`CLAUDE.md`](CLAUDE.md) for the conventions the AI
-followed and [`docs/ai-workflow-log.md`](docs/ai-workflow-log.md) for how the
-work was split between me and the tool.
+Helped build with Claude Code. See [`CLAUDE.md`](CLAUDE.md) for the conventions the AI
+followed.
 
 ```mermaid
 flowchart LR
